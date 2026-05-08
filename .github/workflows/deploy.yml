@@ -1,0 +1,230 @@
+# name: Build and Push to ACR
+
+# on:
+#   push:
+#     branches:
+#       - main
+
+# env:
+#   ACR_LOGIN_SERVER: legalaidrafter-f9atgphjfnhfbpaj.azurecr.io
+#   IMAGE_NAME: legal-ai-drafter-backend
+
+# jobs:
+#   build:
+#     runs-on: ubuntu-latest
+
+#     steps:
+#       - name: Checkout repository
+#         uses: actions/checkout@v4
+
+#       - name: Login to Azure
+#         uses: azure/login@v1
+#         with:
+#           creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+#       - name: Login to Azure Container Registry
+#         run: az acr login --name $ACR_LOGIN_SERVER
+
+#       - name: Build Docker image
+#         run: |
+#           docker build -t $ACR_LOGIN_SERVER/$IMAGE_NAME:latest .
+
+#       - name: Push Docker image
+#         run: |
+#           docker push $ACR_LOGIN_SERVER/$IMAGE_NAME:latest
+
+# name: Build and Push to ACR
+
+# on:
+#   push:
+#     branches:
+#       - main
+
+# env:
+#   ACR_LOGIN_SERVER: legalaidrafter-f9atgphjfnhfbpaj.azurecr.io
+#   IMAGE_NAME: legal-ai-drafter-backend
+
+# jobs:
+#   build:
+#     runs-on: ubuntu-latest
+
+#     steps:
+#       - name: Checkout repository
+#         uses: actions/checkout@v4
+
+#       - name: Login to Azure
+#         uses: azure/login@v1
+#         with:
+#           creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+#       - name: Login to Azure Container Registry
+#         run: az acr login --name $ACR_LOGIN_SERVER  #  Kept exactly as original
+
+#       - name: Set up Docker Buildx
+#         uses: docker/setup-buildx-action@v3  #  Added for cache support
+
+#       - name: Build and Push Docker image
+#         uses: docker/build-push-action@v5  #  Replaces separate build + push steps
+#         with:
+#           context: .
+#           push: true
+#           tags: ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:latest
+#           cache-from: type=registry,ref=${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:cache
+#           cache-to: type=registry,ref=${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:cache,mode=max
+
+#       - name: Purge old untagged images from ACR  #  Added to stop storage accumulation
+#         run: |
+#           az acr run \
+#             --registry $ACR_LOGIN_SERVER \
+#             --cmd "acr purge \
+#               --filter '${{ env.IMAGE_NAME }}:.*' \
+#               --untagged \
+#               --ago 7d" \
+#             /dev/null
+
+# name: Build and Push to ACR
+
+# on:
+#   push:
+#     branches:
+#       - main
+
+# env:
+#   ACR_LOGIN_SERVER_IN: legalaidrafterin.azurecr.io
+#   ACR_LOGIN_SERVER_AU: legalaidrafterau.azurecr.io
+#   IMAGE_NAME: legal-ai-drafter-backend
+
+# jobs:
+#   build:
+#     runs-on: ubuntu-latest
+
+#     steps:
+#       - name: Checkout repository
+#         uses: actions/checkout@v4
+
+#       - name: Login to Azure
+#         uses: azure/login@v1
+#         with:
+#           creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+#       - name: Set up Docker Buildx
+#         uses: docker/setup-buildx-action@v3
+
+#       # ── Login to Both ACRs ──────────────────────
+#       - name: Login to India ACR
+#         run: az acr login --name ${{ env.ACR_LOGIN_SERVER_IN }}
+
+#       - name: Login to Australia ACR
+#         run: az acr login --name ${{ env.ACR_LOGIN_SERVER_AU }}
+
+#       # ── Build Once ──────────────────────────────
+#       - name: Build Docker Image
+#         uses: docker/build-push-action@v5
+#         with:
+#           context: .
+#           push: false
+#           load: true
+#           tags: ${{ env.IMAGE_NAME }}:latest
+#           cache-from: type=registry,ref=${{ env.ACR_LOGIN_SERVER_IN }}/${{ env.IMAGE_NAME }}:cache
+#           cache-to: type=registry,ref=${{ env.ACR_LOGIN_SERVER_IN }}/${{ env.IMAGE_NAME }}:cache,mode=max
+
+#       # ── Push to India ACR ───────────────────────
+#       - name: Push to India ACR
+#         run: |
+#           docker tag ${{ env.IMAGE_NAME }}:latest ${{ env.ACR_LOGIN_SERVER_IN }}/${{ env.IMAGE_NAME }}:latest
+#           docker push ${{ env.ACR_LOGIN_SERVER_IN }}/${{ env.IMAGE_NAME }}:latest
+
+#       # ── Push to Australia ACR ───────────────────
+#       - name: Push to Australia ACR
+#         run: |
+#           docker tag ${{ env.IMAGE_NAME }}:latest ${{ env.ACR_LOGIN_SERVER_AU }}/${{ env.IMAGE_NAME }}:latest
+#           docker push ${{ env.ACR_LOGIN_SERVER_AU }}/${{ env.IMAGE_NAME }}:latest
+
+#       # ── Purge Old Images ────────────────────────
+#       - name: Purge old images from India ACR
+#         run: |
+#           az acr run \
+#             --registry ${{ env.ACR_LOGIN_SERVER_IN }} \
+#             --cmd "acr purge \
+#               --filter '${{ env.IMAGE_NAME }}:.*' \
+#               --untagged \
+#               --ago 7d" \
+#             /dev/null
+
+#       - name: Purge old images from Australia ACR
+#         run: |
+#           az acr run \
+#             --registry ${{ env.ACR_LOGIN_SERVER_AU }} \
+#             --cmd "acr purge \
+#               --filter '${{ env.IMAGE_NAME }}:.*' \
+#               --untagged \
+#               --ago 7d" \
+#             /dev/null
+
+name: Build and Push to ACR
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  ACR_LOGIN_SERVER_IN: ${{ secrets.ACR_LOGIN_SERVER_IN }}
+  ACR_LOGIN_SERVER_AU: ${{ secrets.ACR_LOGIN_SERVER_AU }}
+  IMAGE_NAME: legal-ai-drafter-backend
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # ── Login to Both ACRs ──────────────────────
+      - name: Login to India ACR
+        run: az acr login --name ${{ env.ACR_LOGIN_SERVER_IN }}
+
+      - name: Login to Australia ACR
+        run: az acr login --name ${{ env.ACR_LOGIN_SERVER_AU }}
+
+      # ── Build & Push (NO local load) ────────────
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.ACR_LOGIN_SERVER_IN }}/${{ env.IMAGE_NAME }}:latest
+            ${{ env.ACR_LOGIN_SERVER_AU }}/${{ env.IMAGE_NAME }}:latest
+          cache-from: type=registry,ref=${{ env.ACR_LOGIN_SERVER_IN }}/${{ env.IMAGE_NAME }}:cache
+          cache-to: type=registry,ref=${{ env.ACR_LOGIN_SERVER_IN }}/${{ env.IMAGE_NAME }}:cache,mode=max
+
+      # ── Purge Old Images ────────────────────────
+      - name: Purge old images from India ACR
+        run: |
+          az acr run \
+            --registry ${{ env.ACR_LOGIN_SERVER_IN }} \
+            --cmd "acr purge \
+              --filter '${{ env.IMAGE_NAME }}:.*' \
+              --untagged \
+              --ago 7d" \
+            /dev/null
+
+      - name: Purge old images from Australia ACR
+        run: |
+          az acr run \
+            --registry ${{ env.ACR_LOGIN_SERVER_AU }} \
+            --cmd "acr purge \
+              --filter '${{ env.IMAGE_NAME }}:.*' \
+              --untagged \
+              --ago 7d" \
+            /dev/null

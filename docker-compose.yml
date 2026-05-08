@@ -1,0 +1,23 @@
+services:
+  legal-ai-drafter-backend:
+    image: legal-ai-drafter-backend:latest
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  celery_worker:
+    build: .
+    command: >
+      celery -A app.celery_app.celery_app worker
+      --loglevel=info
+      --concurrency=4
+      --queues=celery
+    env_file: .env
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      - app_network
